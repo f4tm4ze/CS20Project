@@ -3,15 +3,13 @@ os.environ['OMP_NUM_THREADS'] = '1'
 os.environ['OPENBLAS_NUM_THREADS'] = '1'
 os.environ['MKL_NUM_THREADS'] = '1'
 os.environ['NUMEXPR_NUM_THREADS'] = '1'
+
 import streamlit as st
 import pandas as pd
 import numpy as np
 import plotly.graph_objects as go
-import os
 import shutil
 import tempfile
-
-
 
 from model_loader import load_all_models
 from feature_extractor import extract_features, HeuristicResult
@@ -217,7 +215,6 @@ st.markdown("""
     .stButton > button:hover { transform: translateY(-1px) !important; box-shadow: 0 6px 28px rgba(56, 189, 248, 0.45) !important; }
     .stButton > button:active { transform: translateY(0) !important; }
 
-    /* ── Verdict cards ── */
     .results-heading { font-family: 'Space Mono', monospace; font-size: 0.62rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--text-muted); text-align: center; margin-bottom: 1.25rem; }
 
     .result-safe    { background: var(--success-dim); border: 1px solid rgba(52,211,153,0.3); border-radius: 14px; padding: 2rem; text-align: center; box-shadow: var(--glow-success); position: relative; overflow: hidden; }
@@ -234,7 +231,6 @@ st.markdown("""
     .verdict.red    { color: var(--error); }
     .verdict-sub    { color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.4rem; font-weight: 300; }
 
-    /* ── Threat Intel panel ── */
     .intel-panel {
         background: var(--error-dim);
         border: 1px solid rgba(248,113,113,0.25);
@@ -261,7 +257,6 @@ st.markdown("""
     .intel-link { color:var(--accent); text-decoration:none; font-size:0.62rem; }
     .intel-link:hover { text-decoration:underline; }
 
-    /* ── Warning panel (hash not found but model flagged) ── */
     .warning-panel {
         background: var(--warning-dim);
         border: 1px solid rgba(251,191,36,0.25);
@@ -270,7 +265,6 @@ st.markdown("""
         color: var(--warning); line-height: 1.6;
     }
 
-    /* ── Source badges ── */
     .source-badge {
         display:inline-flex; align-items:center; gap:5px;
         background:rgba(248,113,113,0.1); border:1px solid rgba(248,113,113,0.3);
@@ -279,7 +273,6 @@ st.markdown("""
         margin:2px;
     }
 
-    /* ── Summary card ── */
     .summary-card { background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:1rem 1.25rem; font-family:'Space Mono',monospace; font-size:0.7rem; color:var(--text-muted); line-height:2; }
     .summary-card .row { display:flex; gap:1rem; align-items:baseline; }
     .summary-card .row .key { color:var(--text-secondary); min-width:72px; }
@@ -294,7 +287,6 @@ st.markdown("""
 
     .footer-text { text-align:center; color:var(--text-muted); padding:2.5rem 0 1rem; font-size:0.75rem; font-family:'Space Mono',monospace; letter-spacing:0.08em; border-top:1px solid var(--border); margin-top:3rem; }
 
-    /* ── Heuristics panel ── */
     .heuristic-panel {
         background: var(--surface); border: 1px solid var(--border);
         border-radius: 12px; padding: 1.25rem 1.5rem; margin-top: 1rem;
@@ -325,7 +317,6 @@ st.markdown("""
     .rule-label{ color: var(--text-secondary); flex: 1; }
     .rule-match{ color: var(--text-muted); font-size: 0.58rem; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-    /* dimmed "not detected" rows */
     .rule-row-miss { opacity: 0.35; }
     .rule-id-miss   { color: var(--text-muted); }
     .rule-label-miss{ color: var(--text-muted); }
@@ -346,7 +337,6 @@ st.markdown("""
     .h-count-chip.h { background:rgba(251,191,36,0.10);  color:var(--warning); border:1px solid rgba(251,191,36,0.25); }
     .h-count-chip.m { background:rgba(56,189,248,0.07);  color:var(--accent);  border:1px solid rgba(56,189,248,0.18); }
 
-    /* ── Confidence panel ── */
     .confidence-panel {
         background: var(--surface);
         border: 1px solid var(--border);
@@ -487,7 +477,6 @@ def render_heuristic_panel(heuristic: HeuristicResult):
 
     overall_cls = heuristic.severity_summary.lower()
 
-    # Build a lookup of triggered rule IDs → matched_on string
     triggered_map = {rule_id: matched_on for rule_id, label, severity, matched_on in heuristic.triggered_rules}
 
     rows_html = ""
@@ -533,14 +522,12 @@ def render_results(prediction, confidence, filename, model_used, intel: ThreatIn
     st.markdown("<br>", unsafe_allow_html=True)
     st.markdown('<div class="results-heading">Analysis Results</div>', unsafe_allow_html=True)
 
-    # ── Determine final verdict ───────────────────────────────────────────────
     hash_says_malware      = intel and intel.found and intel.malicious
     ml_says_malware        = prediction == 1
     heuristic_says_malware = heuristic and heuristic.flagged
 
     final_malware = hash_says_malware or ml_says_malware or heuristic_says_malware
 
-    # ── Verdict card ──────────────────────────────────────────────────────────
     if final_malware:
         st.markdown("""
         <div class="result-malware">
@@ -556,14 +543,11 @@ def render_results(prediction, confidence, filename, model_used, intel: ThreatIn
         </div>
         """, unsafe_allow_html=True)
 
-    # ── Threat intel panel (if hash found) ────────────────────────────────────
     if hash_says_malware:
         render_intel_panel(intel)
 
-    # ── Heuristics panel (always shown) ──────────────────────────────────────
     render_heuristic_panel(heuristic)
 
-    # ── Confidence gauge ──────────────────────────────────────────────────────
     conf_pct   = round(confidence * 100, 1)
     bar_color  = "#F87171" if final_malware else "#34D399"
     glow_color = "rgba(248,113,113,0.35)" if final_malware else "rgba(52,211,153,0.35)"
@@ -626,7 +610,12 @@ with st.sidebar:
 
     st.markdown('<div class="sidebar-section-label">Detection Model</div>', unsafe_allow_html=True)
     model_names    = list(models.keys())
-    selected_model = st.selectbox("Select Model", model_names, ...)
+    selected_model = st.selectbox(
+        "Select Model",
+        model_names,
+        index=0,
+        label_visibility="collapsed"
+    )
     st.markdown(f'<div class="model-badge">{selected_model}</div>', unsafe_allow_html=True)
 
     st.markdown("<br>", unsafe_allow_html=True)
@@ -653,10 +642,11 @@ with center:
 
     st.markdown('<div class="section-label">Upload APK or XAPK File</div>', unsafe_allow_html=True)
     uploaded_file = st.file_uploader(
-    "Upload APK or XAPK File", type=['apk', 'xapk'],
-    help="Select an Android APK or XAPK file to analyze (up to 700 MB)",
-    label_visibility="collapsed"
-)
+        "Upload APK or XAPK File",
+        type=['apk', 'xapk'],
+        help="Select an Android APK or XAPK file to analyze (up to 700 MB)",
+        label_visibility="collapsed"
+    )
 
     if uploaded_file is None:
         if st.session_state.step >= 2:
