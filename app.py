@@ -619,7 +619,7 @@ with st.sidebar:
 
     st.markdown('<div class="sidebar-section-label">Detection Model</div>', unsafe_allow_html=True)
     model_names    = list(models.keys())
-    selected_model = st.selectbox("", model_names, index=0 if model_names else None, label_visibility="collapsed")
+    selected_model = st.selectbox("Select Model", model_names, ...)
     st.markdown(f'<div class="model-badge">{selected_model}</div>', unsafe_allow_html=True)
 
     st.markdown("<br>", unsafe_allow_html=True)
@@ -646,10 +646,10 @@ with center:
 
     st.markdown('<div class="section-label">Upload APK or XAPK File</div>', unsafe_allow_html=True)
     uploaded_file = st.file_uploader(
-        "", type=['apk', 'xapk'],
-        help="Select an Android APK or XAPK file to analyze (up to 700 MB)",
-        label_visibility="collapsed"
-    )
+    "Upload APK or XAPK File", type=['apk', 'xapk'],
+    help="Select an Android APK or XAPK file to analyze (up to 700 MB)",
+    label_visibility="collapsed"
+)
 
     if uploaded_file is None:
         if st.session_state.step >= 2:
