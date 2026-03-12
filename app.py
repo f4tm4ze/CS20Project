@@ -1,3 +1,8 @@
+import os
+os.environ['OMP_NUM_THREADS'] = '1'
+os.environ['OPENBLAS_NUM_THREADS'] = '1'
+os.environ['MKL_NUM_THREADS'] = '1'
+os.environ['NUMEXPR_NUM_THREADS'] = '1'
 import streamlit as st
 import pandas as pd
 import numpy as np
@@ -5,6 +10,8 @@ import plotly.graph_objects as go
 import os
 import shutil
 import tempfile
+
+
 
 from model_loader import load_all_models
 from feature_extractor import extract_features, HeuristicResult
